@@ -1,0 +1,175 @@
+# **LeetCode 46 — Permutations**
+
+**Pattern:** Backtracking — Choose → Explore → Un-choose
+
+इसमें हमें array के सभी possible arrangements बनाने हैं।
+
+Example:
+
+```
+nums = [1, 2, 3]
+```
+
+Output:
+
+```
+[[1,2,3], [1,3,2], [2,1,3],
+ [2,3,1], [3,1,2], [3,2,1]]
+```
+
+कुल permutations = `n!`
+
+## **1. Brute Force — Using contains()**
+
+**Idea:** हर बार एक element choose करो। अगर वह पहले से मौजूद नहीं है, तभी उसे add करो।
+
+```
+import java.util.*;
+
+class Solution {
+    List<List<Integer>> answer = new ArrayList<>();
+
+    public List<List<Integer>> permute(int[] nums) {
+        backtrack(nums, new ArrayList<>());
+        return answer;
+    }
+
+    void backtrack(int[] nums, List<Integer> current) {
+
+        if (current.size() == nums.length) {
+            answer.add(new ArrayList<>(current));
+            return;
+        }
+
+        for (int num : nums) {
+
+            // Check karo element already use hua hai ya nahi
+            if (current.contains(num)) continue;
+
+            current.add(num);
+
+            backtrack(nums, current);
+
+            // Backtrack
+            current.remove(current.size() - 1);
+        }
+    }
+}
+```
+
+- **Time:** O(n × n!)
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **2. Better — Using Visited Array**
+
+**Idea:** `visited[]` se track karenge ki kaunsa element use ho chuka hai.
+
+```
+import java.util.*;
+
+class Solution {
+    List<List<Integer>> answer = new ArrayList<>();
+
+    public List<List<Integer>> permute(int[] nums) {
+        boolean[] visited = new boolean[nums.length];
+
+        backtrack(nums, visited, new ArrayList<>());
+
+        return answer;
+    }
+
+    void backtrack(int[] nums, boolean[] visited,
+                   List<Integer> current) {
+
+        if (current.size() == nums.length) {
+            answer.add(new ArrayList<>(current));
+            return;
+        }
+
+        for (int i = 0; i < nums.length; i++) {
+
+            // Already used element ko skip karo
+            if (visited[i]) continue;
+
+            // Choose
+            visited[i] = true;
+            current.add(nums[i]);
+
+            // Explore
+            backtrack(nums, visited, current);
+
+            // Un-choose
+            current.remove(current.size() - 1);
+            visited[i] = false;
+        }
+    }
+}
+```
+
+- **Time:** O(n × n!)
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **3. Optimal — In-place Swapping**
+
+Best approach
+
+**Idea:** Extra `visited[]` array ki zarurat nahi hai. Swapping se elements ki positions change karenge.
+
+```
+import java.util.*;
+
+class Solution {
+    List<List<Integer>> answer = new ArrayList<>();
+
+    public List<List<Integer>> permute(int[] nums) {
+        backtrack(nums, 0);
+        return answer;
+    }
+
+    void backtrack(int[] nums, int index) {
+
+        if (index == nums.length) {
+
+            List<Integer> current = new ArrayList<>();
+
+            for (int num : nums) {
+                current.add(num);
+            }
+
+            answer.add(current);
+            return;
+        }
+
+        for (int i = index; i < nums.length; i++) {
+
+            // Choose: elements ki position swap karo
+            swap(nums, index, i);
+
+            // Explore: next position fill karo
+            backtrack(nums, index + 1);
+
+            // Un-choose: original position restore karo
+            swap(nums, index, i);
+        }
+    }
+
+    void swap(int[] nums, int i, int j) {
+        int temp = nums[i];
+        nums[i] = nums[j];
+        nums[j] = temp;
+    }
+}
+```
+
+- **Time:** O(n × n!)
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **Important Difference**
+
+| Approach | Used tracking        |
+| -------- | -------------------- |
+| Brute    | `current.contains()` |
+| Better   | `boolean[] visited`  |
+| Optimal  | In-place swapping    |
+
+**याद रखने की लाइन:** Permutations में हर position पर हर available element try करो → Choose → Explore → Un-choose.
