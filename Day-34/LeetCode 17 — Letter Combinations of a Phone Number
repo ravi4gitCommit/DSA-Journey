@@ -1,0 +1,185 @@
+# **LeetCode 17 — Letter Combinations of a Phone Number**
+
+**Pattern:** Backtracking — Choose → Explore → Un-choose
+
+इसमें digits दिए होंगे। हर digit के लिए phone keypad पर कुछ letters होते हैं। हमें सभी possible letter combinations बनाने हैं।
+
+[Iterative Letter Combinations of a Phone Number - GeeksforGeeks](https://images.openai.com/static-rsc-4/OaKQWKhIgW5BCod8pxghwnVUSuh9zM6g50ZzQ0lWgRRzjTe8qhTS6w5kh3UPB0dELH9EcTe3T99xtgT11OV8BieQzYyjYPER7DeAA90ZIAhLoOQc59uHUpetZvwBGHFB9kbBlCrbBLb_d7x2DceQlY61oCaJ93bwCWqJFkoh62c?purpose=inline)
+
+[geeksforgeeks.org](https://www.geeksforgeeks.org/dsa/iterative-letter-combinations-of-a-phone-number/?utm_source=chatgpt.com)
+
+Example:
+
+```
+digits = "23"
+```
+
+Output:
+
+```
+["ad", "ae", "af",
+ "bd", "be", "bf",
+ "cd", "ce", "cf"]
+```
+
+## **1. Brute Force — Generate All Combinations**
+
+**Idea:** पहले हर digit के possible letters निकालो। फिर सभी possible combinations generate करो।
+
+```
+import java.util.*;
+
+class Solution {
+
+    String[] map = {
+        "", "", "abc", "def", "ghi",
+        "jkl", "mno", "pqrs", "tuv", "wxyz"
+    };
+
+    public List<String> letterCombinations(String digits) {
+
+        List<String> answer = new ArrayList<>();
+
+        if (digits.length() == 0) return answer;
+
+        List<String> combinations = new ArrayList<>();
+        combinations.add("");
+
+        // Har digit ke letters ke saath combinations banao
+        for (char digit : digits.toCharArray()) {
+
+            String letters = map[digit - '0'];
+            List<String> next = new ArrayList<>();
+
+            for (String combination : combinations) {
+                for (char ch : letters.toCharArray()) {
+                    next.add(combination + ch);
+                }
+            }
+
+            combinations = next;
+        }
+
+        return combinations;
+    }
+}
+```
+
+- **Time:** O(n × 4ⁿ)
+- **Space:** O(n × 4ⁿ), output सहित।
+
+## **2. Better — Recursive Backtracking**
+
+**Idea:** Har digit par ek letter choose karo aur next digit par jao.
+
+```
+import java.util.*;
+
+class Solution {
+
+    String[] map = {
+        "", "", "abc", "def", "ghi",
+        "jkl", "mno", "pqrs", "tuv", "wxyz"
+    };
+
+    List<String> answer = new ArrayList<>();
+
+    public List<String> letterCombinations(String digits) {
+
+        if (digits.length() == 0) return answer;
+
+        backtrack(digits, 0, new StringBuilder());
+
+        return answer;
+    }
+
+    void backtrack(String digits, int index, StringBuilder current) {
+
+        // Sabhi digits process ho gaye
+        if (index == digits.length()) {
+            answer.add(current.toString());
+            return;
+        }
+
+        String letters = map[digits.charAt(index) - '0'];
+
+        for (char ch : letters.toCharArray()) {
+
+            // Choose
+            current.append(ch);
+
+            // Explore next digit
+            backtrack(digits, index + 1, current);
+
+            // Un-choose
+            current.deleteCharAt(current.length() - 1);
+        }
+    }
+}
+```
+
+- **Time:** O(n × 4ⁿ)
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **3. Optimal — Backtracking with Character Array**
+
+Best approach
+
+**Idea:** `StringBuilder` की जगह एक character array use करेंगे। हर position पर letter रखेंगे और recursion से अगली position fill करेंगे।
+
+```
+import java.util.*;
+
+class Solution {
+
+    String[] map = {
+        "", "", "abc", "def", "ghi",
+        "jkl", "mno", "pqrs", "tuv", "wxyz"
+    };
+
+    List<String> answer = new ArrayList<>();
+
+    public List<String> letterCombinations(String digits) {
+
+        if (digits.length() == 0) return answer;
+
+        char[] current = new char[digits.length()];
+
+        backtrack(digits, 0, current);
+
+        return answer;
+    }
+
+    void backtrack(String digits, int index, char[] current) {
+
+        if (index == digits.length()) {
+            answer.add(new String(current));
+            return;
+        }
+
+        String letters = map[digits.charAt(index) - '0'];
+
+        for (char ch : letters.toCharArray()) {
+
+            // Current position par letter rakho
+            current[index] = ch;
+
+            // Next position fill karo
+            backtrack(digits, index + 1, current);
+        }
+    }
+}
+```
+
+- **Time:** O(n × 4ⁿ)
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **Important Difference**
+
+| Approach | Technique                      |
+| -------- | ------------------------------ |
+| Brute    | Iterative combinations         |
+| Better   | Backtracking + StringBuilder   |
+| Optimal  | Backtracking + Character Array |
+
+**याद रखने की लाइन:** हर digit के letters में से एक choose करो → अगली digit पर जाओ → सभी digits complete होने पर combination save करो।
