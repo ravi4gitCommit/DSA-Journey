@@ -1,0 +1,325 @@
+# **LeetCode 51 — N-Queens**
+
+**Pattern:** Backtracking — Choose → Explore → Un-choose
+
+इस problem में हमें `n × n` chessboard पर `n` Queens place करनी हैं।
+
+**Rules:**
+
+1. एक row में केवल एक Queen।
+2. एक column में केवल एक Queen।
+3. कोई भी दो Queens एक-दूसरे को attack नहीं कर सकतीं।
+4. Queens diagonal में भी एक-दूसरे को attack नहीं कर सकतीं।
+
+Example:
+
+```
+n = 4
+```
+
+Output:
+
+```
+[
+ [".Q..",
+  "...Q",
+  "Q...",
+  "..Q."],
+
+ ["..Q.",
+  "Q...",
+  "...Q",
+  ".Q.."]
+]
+```
+
+## **1. Brute Force — Generate All Placements**
+
+**Idea:** हर row में हर column पर Queen रखने की कोशिश करो। सभी placements generate करके अंत में check करो कि कोई Queen दूसरी Queen को attack तो नहीं कर रही।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<String>> answer = new ArrayList<>();
+
+    public List<List<String>> solveNQueens(int n) {
+
+        char[][] board = new char[n][n];
+
+        for (char[] row : board) {
+            Arrays.fill(row, '.');
+        }
+
+        generate(board, 0);
+
+        return answer;
+    }
+
+    void generate(char[][] board, int row) {
+
+        int n = board.length;
+
+        if (row == n) {
+
+            if (isValid(board)) {
+                answer.add(createBoard(board));
+            }
+
+            return;
+        }
+
+        for (int col = 0; col < n; col++) {
+
+            board[row][col] = 'Q';
+
+            generate(board, row + 1);
+
+            board[row][col] = '.';
+        }
+    }
+
+    boolean isValid(char[][] board) {
+
+        int n = board.length;
+
+        for (int r1 = 0; r1 < n; r1++) {
+            for (int c1 = 0; c1 < n; c1++) {
+
+                if (board[r1][c1] != 'Q') continue;
+
+                for (int r2 = r1 + 1; r2 < n; r2++) {
+                    for (int c2 = 0; c2 < n; c2++) {
+
+                        if (board[r2][c2] == 'Q') {
+
+                            if (c1 == c2 ||
+                                Math.abs(r1 - r2) == Math.abs(c1 - c2)) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    List<String> createBoard(char[][] board) {
+
+        List<String> result = new ArrayList<>();
+
+        for (char[] row : board) {
+            result.add(new String(row));
+        }
+
+        return result;
+    }
+}
+```
+
+- **Time:** O(n! × n²) approximately, including validation.
+- **Space:** O(n²) board space, excluding output.
+
+## **2. Better — Backtracking with Safety Check**
+
+**Idea:** Queen रखने से पहले check करेंगे कि उसी column या diagonal में पहले से कोई Queen तो नहीं है। Invalid positions को आगे explore नहीं करेंगे।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<String>> answer = new ArrayList<>();
+
+    public List<List<String>> solveNQueens(int n) {
+
+        char[][] board = new char[n][n];
+
+        for (char[] row : board) {
+            Arrays.fill(row, '.');
+        }
+
+        backtrack(board, 0);
+
+        return answer;
+    }
+
+    void backtrack(char[][] board, int row) {
+
+        int n = board.length;
+
+        if (row == n) {
+            answer.add(createBoard(board));
+            return;
+        }
+
+        for (int col = 0; col < n; col++) {
+
+            if (isSafe(board, row, col)) {
+
+                // Choose
+                board[row][col] = 'Q';
+
+                // Explore
+                backtrack(board, row + 1);
+
+                // Un-choose
+                board[row][col] = '.';
+            }
+        }
+    }
+
+    boolean isSafe(char[][] board, int row, int col) {
+
+        // Same column check
+        for (int r = 0; r < row; r++) {
+            if (board[r][col] == 'Q') return false;
+        }
+
+        // Upper-left diagonal
+        for (int r = row - 1, c = col - 1;
+             r >= 0 && c >= 0; r--, c--) {
+
+            if (board[r][c] == 'Q') return false;
+        }
+
+        // Upper-right diagonal
+        for (int r = row - 1, c = col + 1;
+             r >= 0 && c < board.length; r--, c++) {
+
+            if (board[r][c] == 'Q') return false;
+        }
+
+        return true;
+    }
+
+    List<String> createBoard(char[][] board) {
+
+        List<String> result = new ArrayList<>();
+
+        for (char[] row : board) {
+            result.add(new String(row));
+        }
+
+        return result;
+    }
+}
+```
+
+- **Time:** O(n! × n) worst case.
+- **Space:** O(n²) board + O(n) recursion.
+
+## **3. Optimal — Backtracking with Hash Arrays**
+
+Best approach
+
+**Idea:** हर बार पूरी board scan करने की जरूरत नहीं है। तीन boolean arrays से track करेंगे:
+
+1. `col[]` → कौन-सा column occupied है।
+2. `diag1[]` → कौन-सी `row - col` diagonal occupied है।
+3. `diag2[]` → कौन-सी `row + col` diagonal occupied है।
+
+इससे safety check O(1) में हो जाएगा।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<String>> answer = new ArrayList<>();
+
+    boolean[] col;
+    boolean[] diag1;
+    boolean[] diag2;
+
+    public List<List<String>> solveNQueens(int n) {
+
+        char[][] board = new char[n][n];
+
+        for (char[] row : board) {
+            Arrays.fill(row, '.');
+        }
+
+        col = new boolean[n];
+        diag1 = new boolean[2 * n - 1];
+        diag2 = new boolean[2 * n - 1];
+
+        backtrack(board, 0);
+
+        return answer;
+    }
+
+    void backtrack(char[][] board, int row) {
+
+        int n = board.length;
+
+        if (row == n) {
+            answer.add(createBoard(board));
+            return;
+        }
+
+        for (int c = 0; c < n; c++) {
+
+            int d1 = row - c + n - 1;
+            int d2 = row + c;
+
+            // Check column and both diagonals
+            if (col[c] || diag1[d1] || diag2[d2]) {
+                continue;
+            }
+
+            // Choose
+            board[row][c] = 'Q';
+
+            col[c] = true;
+            diag1[d1] = true;
+            diag2[d2] = true;
+
+            // Explore next row
+            backtrack(board, row + 1);
+
+            // Un-choose
+            board[row][c] = '.';
+
+            col[c] = false;
+            diag1[d1] = false;
+            diag2[d2] = false;
+        }
+    }
+
+    List<String> createBoard(char[][] board) {
+
+        List<String> result = new ArrayList<>();
+
+        for (char[] row : board) {
+            result.add(new String(row));
+        }
+
+        return result;
+    }
+}
+```
+
+- **Time:** O(n! + S), where S is the total size of generated output.
+- **Space:** O(n²) board + O(n) tracking arrays and recursion, excluding output.
+
+## **Important Difference**
+
+| Approach | Safety checking                    |
+| -------- | ---------------------------------- |
+| Brute    | Generate placements, then validate |
+| Better   | Scan column and diagonals          |
+| Optimal  | Boolean arrays, O(1) checking      |
+
+## **Important Formula**
+
+For a cell `(row, col)`:
+
+- Column: `col`
+- Main diagonal: `row - col + n - 1`
+- Anti-diagonal: `row + col`
+
+**याद रखने की लाइन:** N-Queens में हर row में एक Queen रखो → column और diagonals check करो → recursion करो → backtrack करके Queen हटाओ।
