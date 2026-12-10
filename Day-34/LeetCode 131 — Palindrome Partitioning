@@ -1,0 +1,242 @@
+# **LeetCode 131 — Palindrome Partitioning**
+
+**Pattern:** Backtracking — Choose → Explore → Un-choose
+
+इसमें हमें एक string दी जाती है। हमें उसे इस तरह partition करना है कि उसका हर substring palindrome हो।
+
+**Palindrome:** जो आगे और पीछे दोनों तरफ से same हो।
+
+Example:
+
+```
+s = "aab"
+```
+
+Output:
+
+```
+[
+  ["a", "a", "b"],
+  ["aa", "b"]
+]
+```
+
+## **1. Brute Force — Generate All Partitions**
+
+**Idea:** String के सभी possible partitions बनाओ। फिर check करो कि हर substring palindrome है या नहीं।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<String>> answer = new ArrayList<>();
+
+    public List<List<String>> partition(String s) {
+        generate(s, 0, new ArrayList<>());
+        return answer;
+    }
+
+    void generate(String s, int start, List<String> current) {
+
+        if (start == s.length()) {
+
+            if (isValid(current)) {
+                answer.add(new ArrayList<>(current));
+            }
+
+            return;
+        }
+
+        for (int end = start; end < s.length(); end++) {
+
+            String part = s.substring(start, end + 1);
+
+            current.add(part);
+
+            generate(s, end + 1, current);
+
+            current.remove(current.size() - 1);
+        }
+    }
+
+    boolean isValid(List<String> current) {
+
+        for (String part : current) {
+
+            if (!isPalindrome(part)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    boolean isPalindrome(String s) {
+
+        int left = 0;
+        int right = s.length() - 1;
+
+        while (left < right) {
+
+            if (s.charAt(left) != s.charAt(right)) {
+                return false;
+            }
+
+            left++;
+            right--;
+        }
+
+        return true;
+    }
+}
+```
+
+- **Time:** O(n × 2ⁿ) worst case.
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **2. Better — Check Palindrome Before Choosing**
+
+**Idea:** Substring को partition में add करने से पहले ही check करो कि वह palindrome है या नहीं। Invalid substring को आगे explore नहीं करेंगे।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<String>> answer = new ArrayList<>();
+
+    public List<List<String>> partition(String s) {
+
+        backtrack(s, 0, new ArrayList<>());
+
+        return answer;
+    }
+
+    void backtrack(String s, int start, List<String> current) {
+
+        if (start == s.length()) {
+            answer.add(new ArrayList<>(current));
+            return;
+        }
+
+        for (int end = start; end < s.length(); end++) {
+
+            if (!isPalindrome(s, start, end)) {
+                continue;
+            }
+
+            current.add(s.substring(start, end + 1));
+
+            backtrack(s, end + 1, current);
+
+            current.remove(current.size() - 1);
+        }
+    }
+
+    boolean isPalindrome(String s, int left, int right) {
+
+        while (left < right) {
+
+            if (s.charAt(left) != s.charAt(right)) {
+                return false;
+            }
+
+            left++;
+            right--;
+        }
+
+        return true;
+    }
+}
+```
+
+- **Time:** O(n × 2ⁿ) worst case.
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **3. Optimal — DP + Backtracking**
+
+Best approach
+
+**Idea:** पहले DP की मदद से सभी substrings का palindrome status calculate करेंगे। फिर backtracking से सिर्फ valid palindrome substrings चुनेंगे।
+
+**DP Formula:**
+
+\\[ dp[i][j] = (s[i] = s[j]) \land (j-i < 2 \lor dp[i+1][j-1]) \\]
+
+- `dp[i][j] = true` मतलब substring `i` से `j` तक palindrome है।
+- `j - i < 2` मतलब substring की length 1 या 2 है।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<String>> answer = new ArrayList<>();
+    boolean[][] dp;
+
+    public List<List<String>> partition(String s) {
+
+        int n = s.length();
+
+        dp = new boolean[n][n];
+
+        // Palindrome DP table banao
+        for (int i = n - 1; i >= 0; i--) {
+
+            for (int j = i; j < n; j++) {
+
+                if (s.charAt(i) == s.charAt(j) &&
+                    (j - i < 2 || dp[i + 1][j - 1])) {
+
+                    dp[i][j] = true;
+                }
+            }
+        }
+
+        backtrack(s, 0, new ArrayList<>());
+
+        return answer;
+    }
+
+    void backtrack(String s, int start, List<String> current) {
+
+        if (start == s.length()) {
+            answer.add(new ArrayList<>(current));
+            return;
+        }
+
+        for (int end = start; end < s.length(); end++) {
+
+            // DP se palindrome check karo
+            if (!dp[start][end]) {
+                continue;
+            }
+
+            current.add(s.substring(start, end + 1));
+
+            backtrack(s, end + 1, current);
+
+            current.remove(current.size() - 1);
+        }
+    }
+}
+```
+
+- **Time:** O(n² + n × 2ⁿ)
+- **Space:** O(n²) for DP + O(n) recursion.
+
+## **Important Difference**
+
+| Approach | Technique                        |
+| -------- | -------------------------------- |
+| Brute    | Generate all + validate          |
+| Better   | Check palindrome before choosing |
+| Optimal  | DP table + Backtracking          |
+
+**याद रखने की लाइन:**
+
+1. हर possible substring चुनो।
+2. Check करो कि palindrome है या नहीं।
+3. Valid है तो आगे recursion करो।
+4. वापस आकर `remove()` करो।
