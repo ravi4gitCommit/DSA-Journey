@@ -1,0 +1,202 @@
+# **LeetCode 22 — Generate Parentheses**
+
+**Pattern:** Backtracking — Choose → Explore → Un-choose
+
+इसमें हमें `n` pairs of parentheses दिए जाते हैं। हमें सभी possible **valid parentheses combinations** generate करने हैं।
+
+Example:
+
+```
+n = 3
+```
+
+Output:
+
+```
+["((()))", "(()())", "(())()", "()(())", "()()()"]
+```
+
+**Valid combination के 2 Rules:**
+
+1. Opening brackets `(` की संख्या `n` से ज्यादा नहीं हो सकती।
+2. Closing brackets `)` की संख्या opening brackets से ज्यादा नहीं हो सकती।
+
+## **1. Brute Force — Generate All and Check**
+
+**Idea:** `2n` positions पर `(` या `)` रखकर सभी possible strings बनाओ। फिर check करो कि कौन-सी valid हैं।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<String> answer = new ArrayList<>();
+
+    public List<String> generateParenthesis(int n) {
+        generate(n, new StringBuilder());
+        return answer;
+    }
+
+    void generate(int n, StringBuilder current) {
+
+        if (current.length() == 2 * n) {
+
+            if (isValid(current.toString())) {
+                answer.add(current.toString());
+            }
+
+            return;
+        }
+
+        // Opening bracket choose
+        current.append('(');
+        generate(n, current);
+        current.deleteCharAt(current.length() - 1);
+
+        // Closing bracket choose
+        current.append(')');
+        generate(n, current);
+        current.deleteCharAt(current.length() - 1);
+    }
+
+    boolean isValid(String s) {
+
+        int balance = 0;
+
+        for (char ch : s.toCharArray()) {
+
+            if (ch == '(') balance++;
+            else balance--;
+
+            if (balance < 0) return false;
+        }
+
+        return balance == 0;
+    }
+}
+```
+
+- **Time:** O(n × 2^(2n))
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **2. Better — Backtracking with Opening and Closing Counts**
+
+**Idea:** हर position पर opening या closing bracket choose करो। लेकिन invalid combination को पहले ही रोक दो।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<String> answer = new ArrayList<>();
+
+    public List<String> generateParenthesis(int n) {
+
+        backtrack(n, 0, 0, new StringBuilder());
+
+        return answer;
+    }
+
+    void backtrack(int n, int open, int close,
+                   StringBuilder current) {
+
+        if (current.length() == 2 * n) {
+            answer.add(current.toString());
+            return;
+        }
+
+        // Opening bracket tabhi add karo jab open < n
+        if (open < n) {
+
+            current.append('(');
+
+            backtrack(n, open + 1, close, current);
+
+            current.deleteCharAt(current.length() - 1);
+        }
+
+        // Closing bracket tabhi add karo jab close < open
+        if (close < open) {
+
+            current.append(')');
+
+            backtrack(n, open, close + 1, current);
+
+            current.deleteCharAt(current.length() - 1);
+        }
+    }
+}
+```
+
+- **Time:** O(n × Cₙ)
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **3. Optimal — Backtracking with Remaining Counts**
+
+Best approach
+
+**Idea:** कितने opening और closing brackets बाकी हैं, उन्हें track करेंगे। Invalid branches को explore ही नहीं करेंगे।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<String> answer = new ArrayList<>();
+
+    public List<String> generateParenthesis(int n) {
+
+        backtrack(n, n, new StringBuilder());
+
+        return answer;
+    }
+
+    void backtrack(int open, int close, StringBuilder current) {
+
+        // Dono brackets use ho gaye
+        if (open == 0 && close == 0) {
+            answer.add(current.toString());
+            return;
+        }
+
+        // Opening bracket available hai
+        if (open > 0) {
+
+            current.append('(');
+
+            backtrack(open - 1, close, current);
+
+            current.deleteCharAt(current.length() - 1);
+        }
+
+        // Closing bracket tabhi jab opening zyada use ho chuke hon
+        if (close > open) {
+
+            current.append(')');
+
+            backtrack(open, close - 1, current);
+
+            current.deleteCharAt(current.length() - 1);
+        }
+    }
+}
+```
+
+- **Time:** O(n × Cₙ)
+- **Space:** O(n) auxiliary space, excluding output.
+
+जहाँ \\(C_n = \frac{1}{n+1}\binom{2n}{n}\\) valid combinations की संख्या है।
+
+## **Important Difference**
+
+| Approach | Technique                          |
+| -------- | ---------------------------------- |
+| Brute    | Generate all + validate            |
+| Better   | Track `open` and `close`           |
+| Optimal  | Track remaining `open` and `close` |
+
+**याद रखने की लाइन:**
+
+- `open > 0` → `(` लगा सकते हैं।
+- `close > open` → `)` लगा सकते हैं।
+- दोनों zero → answer में add करो।
