@@ -1,0 +1,192 @@
+# **LeetCode 40 — Combination Sum II**
+
+**Pattern:** Backtracking — Choose → Explore → Un-choose
+
+इसमें हमें ऐसे combinations बनाने हैं जिनका sum `target` के बराबर हो।
+
+- हर element को **सिर्फ एक बार** use कर सकते हैं।
+- Array में duplicate elements हो सकते हैं।
+- Answer में duplicate combinations नहीं आने चाहिए।
+
+Example:
+
+```
+candidates = [10,1,2,7,6,1,5]
+target = 8
+```
+
+Output:
+
+```
+[[1,1,6], [1,2,5], [1,7], [2,6]]
+```
+
+## **1. Brute Force — Generate and Remove Duplicates**
+
+**Idea:** सभी possible subsets बनाओ। जिनका sum target है, उन्हें `Set` में रखो ताकि duplicate combinations हट जाएँ।
+
+```
+import java.util.*;
+
+class Solution {
+    Set<List<Integer>> set = new HashSet<>();
+
+    public List<List<Integer>> combinationSum2(int[] candidates, int target) {
+        Arrays.sort(candidates);
+
+        generate(candidates, 0, target, 0, new ArrayList<>());
+
+        return new ArrayList<>(set);
+    }
+
+    void generate(int[] arr, int index, int target,
+                  int sum, List<Integer> current) {
+
+        if (sum == target) {
+            set.add(new ArrayList<>(current));
+            return;
+        }
+
+        if (index == arr.length || sum > target) return;
+
+        // Current element choose karo
+        current.add(arr[index]);
+        generate(arr, index + 1, target, sum + arr[index], current);
+
+        // Backtrack
+        current.remove(current.size() - 1);
+
+        // Current element skip karo
+        generate(arr, index + 1, target, sum, current);
+    }
+}
+```
+
+- **Time:** O(2ⁿ × n)
+- **Space:** O(2ⁿ × n) for storing subsets in Set.
+
+## **2. Better — Backtracking with HashSet**
+
+**Idea:** Subsets generate karne ke bajay, sirf valid combinations explore karo. Duplicate combinations ko `Set` se remove karo.
+
+```
+import java.util.*;
+
+class Solution {
+    Set<List<Integer>> set = new HashSet<>();
+
+    public List<List<Integer>> combinationSum2(int[] candidates, int target) {
+        Arrays.sort(candidates);
+
+        backtrack(candidates, 0, target, new ArrayList<>());
+
+        return new ArrayList<>(set);
+    }
+
+    void backtrack(int[] arr, int start, int remaining,
+                   List<Integer> current) {
+
+        if (remaining == 0) {
+            set.add(new ArrayList<>(current));
+            return;
+        }
+
+        for (int i = start; i < arr.length; i++) {
+
+            if (arr[i] > remaining) break;
+
+            current.add(arr[i]);
+
+            // i + 1: element dobara use nahi hoga
+            backtrack(arr, i + 1, remaining - arr[i], current);
+
+            // Backtrack
+            current.remove(current.size() - 1);
+        }
+    }
+}
+```
+
+- **Time:** O(2ⁿ × n) worst case.
+- **Space:** O(2ⁿ × n) for Set, excluding output recursion space.
+
+## **3. Optimal — Sorting + Duplicate Skipping**
+
+Best approach
+
+**Idea:** Array sort karo aur same level par duplicate element ko skip karo.
+
+Important condition:
+
+```
+if (i > start && arr[i] == arr[i - 1]) {
+    continue;
+}
+```
+
+इससे duplicate combinations नहीं बनेंगे।
+
+```
+import java.util.*;
+
+class Solution {
+
+    public List<List<Integer>> combinationSum2(int[] candidates, int target) {
+
+        List<List<Integer>> answer = new ArrayList<>();
+
+        Arrays.sort(candidates);
+
+        backtrack(candidates, 0, target, new ArrayList<>(), answer);
+
+        return answer;
+    }
+
+    void backtrack(int[] arr, int start, int remaining,
+                   List<Integer> current, List<List<Integer>> answer) {
+
+        if (remaining == 0) {
+            answer.add(new ArrayList<>(current));
+            return;
+        }
+
+        for (int i = start; i < arr.length; i++) {
+
+            // Same level par duplicate element skip karo
+            if (i > start && arr[i] == arr[i - 1]) {
+                continue;
+            }
+
+            // Sorted array hai, aage ke elements bhi bade honge
+            if (arr[i] > remaining) {
+                break;
+            }
+
+            // Choose
+            current.add(arr[i]);
+
+            // Explore: i + 1 means element sirf ek baar use hoga
+            backtrack(arr, i + 1, remaining - arr[i], current, answer);
+
+            // Un-choose
+            current.remove(current.size() - 1);
+        }
+    }
+}
+```
+
+- **Time:** O(2ⁿ × n) worst case.
+- **Space:** O(n) auxiliary space, excluding output.
+
+## **Important Difference: LC 39 vs LC 40**
+
+| LC 39 — Combination Sum               | LC 40 — Combination Sum II     |
+| ------------------------------------- | ------------------------------ |
+| Element reuse allowed                 | Element reuse not allowed      |
+| `backtrack(i)`                        | `backtrack(i + 1)`             |
+| Duplicate candidates generally absent | Duplicate candidates possible  |
+| No duplicate skipping needed          | `i > start` duplicate skipping |
+
+**याद रखने की लाइन:**
+
+LC 40 में `Arrays.sort()` + `i > start` duplicate skip + `i + 1` single-use element.
