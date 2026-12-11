@@ -1,0 +1,163 @@
+# **LeetCode 100 — Same Tree**
+
+**Pattern:** Binary Tree — Recursion / DFS / BFS
+
+इस problem में दो Binary Trees `p` और `q` दिए जाते हैं। हमें check करना है कि दोनों trees exactly same हैं या नहीं।
+
+**Same Tree के 3 Rules:**
+
+1. दोनों के nodes की values same होनी चाहिए।
+2. दोनों का structure same होना चाहिए।
+3. दोनों के left और right child भी same होने चाहिए।
+
+Example:
+
+```
+Tree P:       Tree Q:
+
+    1             1
+   / \           / \
+  2   3         2   3
+```
+
+Output:
+
+```
+true
+```
+
+## **1. Brute Force — Store Traversal and Compare**
+
+**Idea:** दोनों trees का preorder traversal बनाओ और फिर compare करो। Null nodes भी store करेंगे ताकि structure भी compare हो सके।
+
+```
+import java.util.*;
+
+class Solution {
+
+    public boolean isSameTree(TreeNode p, TreeNode q) {
+
+        List<String> list1 = new ArrayList<>();
+        List<String> list2 = new ArrayList<>();
+
+        preorder(p, list1);
+        preorder(q, list2);
+
+        return list1.equals(list2);
+    }
+
+    void preorder(TreeNode root, List<String> list) {
+
+        if (root == null) {
+            list.add("#");
+            return;
+        }
+
+        list.add(String.valueOf(root.val));
+
+        preorder(root.left, list);
+        preorder(root.right, list);
+    }
+}
+```
+
+- **Time:** O(n + m)
+- **Space:** O(n + m) for traversal lists.
+
+## **2. Better — Iterative DFS Using Stack**
+
+**Idea:** Stack में दोनों trees के corresponding nodes रखो और एक-एक करके compare करो।
+
+```
+import java.util.*;
+
+class Solution {
+
+    public boolean isSameTree(TreeNode p, TreeNode q) {
+
+        Stack<TreeNode> s1 = new Stack<>();
+        Stack<TreeNode> s2 = new Stack<>();
+
+        s1.push(p);
+        s2.push(q);
+
+        while (!s1.isEmpty()) {
+
+            TreeNode a = s1.pop();
+            TreeNode b = s2.pop();
+
+            // Dono null hain to aage badho
+            if (a == null && b == null) continue;
+
+            // Ek null hai ya values different hain
+            if (a == null || b == null || a.val != b.val) {
+                return false;
+            }
+
+            s1.push(a.left);
+            s2.push(b.left);
+
+            s1.push(a.right);
+            s2.push(b.right);
+        }
+
+        return true;
+    }
+}
+```
+
+- **Time:** O(n)
+- **Space:** O(h), worst case O(n).
+
+## **3. Optimal — Recursive DFS**
+
+Best approach
+
+**Idea:** दोनों current nodes compare करो। फिर recursively left और right subtrees compare करो।
+
+**3 Conditions:**
+
+1. दोनों null → `true`
+2. कोई एक null या values different → `false`
+3. Otherwise, left और right दोनों compare करो।
+
+```
+class Solution {
+
+    public boolean isSameTree(TreeNode p, TreeNode q) {
+
+        // Dono empty hain
+        if (p == null && q == null) {
+            return true;
+        }
+
+        // Ek empty hai ya values different hain
+        if (p == null || q == null || p.val != q.val) {
+            return false;
+        }
+
+        // Left aur Right dono same hone chahiye
+        return isSameTree(p.left, q.left) &&
+               isSameTree(p.right, q.right);
+    }
+}
+```
+
+- **Time:** O(n), where n is the number of nodes in either tree when both are same.
+- **Space:** O(h) recursion stack; worst case O(n).
+
+## **Important Difference**
+
+| Approach | Technique             |
+| -------- | --------------------- |
+| Brute    | Preorder + Compare    |
+| Better   | Iterative DFS + Stack |
+| Optimal  | Recursive DFS         |
+
+**याद रखने की लाइन:**
+
+`null == null` → true
+
+`एक null या values different` → false
+
+Otherwise → Left और Right दोनों compare करो।
