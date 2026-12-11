@@ -1,0 +1,167 @@
+# **LeetCode 104 — Maximum Depth of Binary Tree**
+
+**Pattern:** Binary Tree — Recursion / DFS / BFS
+
+इस problem में हमें Binary Tree की maximum depth निकालनी है।
+
+**Maximum Depth:** Root से सबसे दूर वाले leaf node तक कितने nodes हैं।
+
+Example:
+
+```
+        3
+       / \
+      9   20
+         /  \
+        15   7
+```
+
+Output:
+
+```
+3
+```
+
+## **1. Brute Force — Level Order Traversal (BFS)**
+
+**Idea:** Queue की मदद से हर level को traverse करो। जितने levels होंगे, वही maximum depth होगी।
+
+```
+import java.util.*;
+
+class Solution {
+
+    public int maxDepth(TreeNode root) {
+
+        if (root == null) return 0;
+
+        Queue<TreeNode> queue = new LinkedList<>();
+        queue.add(root);
+
+        int depth = 0;
+
+        while (!queue.isEmpty()) {
+
+            int size = queue.size();
+
+            // Current level ke nodes process karo
+            for (int i = 0; i < size; i++) {
+
+                TreeNode node = queue.poll();
+
+                if (node.left != null) {
+                    queue.add(node.left);
+                }
+
+                if (node.right != null) {
+                    queue.add(node.right);
+                }
+            }
+
+            depth++;
+        }
+
+        return depth;
+    }
+}
+```
+
+- **Time:** O(n)
+- **Space:** O(n) for queue.
+
+## **2. Better — DFS Using Iterative Stack**
+
+**Idea:** Stack में node और उसकी depth store करेंगे। हर node की depth calculate करके maximum update करेंगे।
+
+```
+import java.util.*;
+
+class Solution {
+
+    public int maxDepth(TreeNode root) {
+
+        if (root == null) return 0;
+
+        Stack<TreeNode> nodes = new Stack<>();
+        Stack<Integer> depths = new Stack<>();
+
+        nodes.push(root);
+        depths.push(1);
+
+        int maxDepth = 0;
+
+        while (!nodes.isEmpty()) {
+
+            TreeNode node = nodes.pop();
+            int depth = depths.pop();
+
+            maxDepth = Math.max(maxDepth, depth);
+
+            if (node.left != null) {
+                nodes.push(node.left);
+                depths.push(depth + 1);
+            }
+
+            if (node.right != null) {
+                nodes.push(node.right);
+                depths.push(depth + 1);
+            }
+        }
+
+        return maxDepth;
+    }
+}
+```
+
+- **Time:** O(n)
+- **Space:** O(n) for stack.
+
+## **3. Optimal — Recursive DFS**
+
+Best approach
+
+**Idea:** Left और Right subtree की depth निकालो। दोनों में से maximum लेकर `1` add कर दो।
+
+**Formula:**
+
+\\[ Depth(root)=1+\max(Depth(left),Depth(right)) \\]
+
+```
+class Solution {
+
+    public int maxDepth(TreeNode root) {
+
+        // Empty tree ki depth 0 hoti hai
+        if (root == null) {
+            return 0;
+        }
+
+        // Left subtree ki depth
+        int left = maxDepth(root.left);
+
+        // Right subtree ki depth
+        int right = maxDepth(root.right);
+
+        // Maximum depth return karo
+        return 1 + Math.max(left, right);
+    }
+}
+```
+
+- **Time:** O(n)
+- **Space:** O(h) recursion stack, where h is tree height. Worst case O(n).
+
+## **Important Difference**
+
+| Approach | Technique     |
+| -------- | ------------- |
+| Brute    | BFS + Queue   |
+| Better   | DFS + Stack   |
+| Optimal  | Recursive DFS |
+
+**याद रखने की लाइन:**
+
+- `null` node → depth `0`
+- Left और Right की depth निकालो।
+- Maximum में `1` add करो।
+- Formula: `1 + Math.max(left, right)`
