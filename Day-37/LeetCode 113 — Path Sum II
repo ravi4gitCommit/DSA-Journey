@@ -1,0 +1,199 @@
+# **LeetCode 113 — Path Sum II**
+
+**Pattern:** Binary Tree — DFS / Backtracking
+
+इस problem में हमें Binary Tree और `targetSum` दिया जाता है। हमें Root से Leaf तक के सभी ऐसे paths निकालने हैं जिनका sum `targetSum` के बराबर हो।
+
+**Important:** केवल Root-to-Leaf paths consider होंगे।
+
+Example:
+
+```
+        5
+       / \
+      4   8
+     /   / \
+    11  13  4
+   /  \     / \
+  7    2   5   1
+
+targetSum = 22
+```
+
+Output:
+
+```
+[
+  [5, 4, 11, 2],
+  [5, 8, 4, 5]
+]
+```
+
+## **1. Brute Force — Generate All Paths**
+
+**Idea:** पहले सभी Root-to-Leaf paths generate करो। फिर हर path का sum calculate करके valid paths निकालो।
+
+```
+import java.util.*;
+
+class Solution {
+
+    public List<List<Integer>> pathSum(TreeNode root, int targetSum) {
+
+        List<List<Integer>> paths = new ArrayList<>();
+
+        generate(root, new ArrayList<>(), paths);
+
+        List<List<Integer>> answer = new ArrayList<>();
+
+        for (List<Integer> path : paths) {
+
+            int sum = 0;
+
+            for (int num : path) {
+                sum += num;
+            }
+
+            if (sum == targetSum) {
+                answer.add(path);
+            }
+        }
+
+        return answer;
+    }
+
+    void generate(TreeNode root, List<Integer> current,
+                  List<List<Integer>> paths) {
+
+        if (root == null) return;
+
+        current.add(root.val);
+
+        if (root.left == null && root.right == null) {
+            paths.add(new ArrayList<>(current));
+        } else {
+            generate(root.left, current, paths);
+            generate(root.right, current, paths);
+        }
+
+        current.remove(current.size() - 1);
+    }
+}
+```
+
+- **Time:** O(n²) worst case.
+- **Space:** O(n²) for storing all paths, worst case.
+
+## **2. Better — DFS with Remaining Sum**
+
+**Idea:** हर node की value को target से subtract करो। Leaf पर remaining sum zero होने पर path को answer में add करो।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<Integer>> answer = new ArrayList<>();
+
+    public List<List<Integer>> pathSum(TreeNode root, int targetSum) {
+
+        dfs(root, targetSum, new ArrayList<>());
+
+        return answer;
+    }
+
+    void dfs(TreeNode root, long remaining, List<Integer> current) {
+
+        if (root == null) return;
+
+        current.add(root.val);
+
+        remaining -= root.val;
+
+        // Leaf node check
+        if (root.left == null && root.right == null) {
+
+            if (remaining == 0) {
+                answer.add(new ArrayList<>(current));
+            }
+
+        } else {
+
+            dfs(root.left, remaining, current);
+            dfs(root.right, remaining, current);
+        }
+
+        // Backtrack
+        current.remove(current.size() - 1);
+    }
+}
+```
+
+- **Time:** O(n + output size), output copying सहित।
+- **Space:** O(h) recursion stack + current path, excluding output.
+
+## **3. Optimal — Backtracking with Early Target Tracking**
+
+Best approach
+
+**Idea:** हर node पर path में value add करो। Remaining target को update करो। Leaf पर target zero होने पर path की copy save करो।
+
+```
+import java.util.*;
+
+class Solution {
+
+    List<List<Integer>> answer = new ArrayList<>();
+
+    public List<List<Integer>> pathSum(TreeNode root, int targetSum) {
+
+        backtrack(root, targetSum, new ArrayList<>());
+
+        return answer;
+    }
+
+    void backtrack(TreeNode root, long target,
+                   List<Integer> current) {
+
+        if (root == null) return;
+
+        // Choose
+        current.add(root.val);
+
+        // Remaining target update karo
+        target -= root.val;
+
+        // Leaf node par valid path check karo
+        if (root.left == null && root.right == null) {
+
+            if (target == 0) {
+                answer.add(new ArrayList<>(current));
+            }
+
+        } else {
+
+            // Explore
+            backtrack(root.left, target, current);
+            backtrack(root.right, target, current);
+        }
+
+        // Un-choose
+        current.remove(current.size() - 1);
+    }
+}
+```
+
+- **Time:** O(n + output size), output copying सहित।
+- **Space:** O(h) auxiliary space, excluding output.
+
+**Note:** Approach 2 और 3 का core algorithm समान है। दोनों DFS + Backtracking हैं; कोई अलग asymptotically faster optimal algorithm नहीं है। Approach 3 में Choose → Explore → Un-choose pattern स्पष्ट है।
+
+## **Important Difference**
+
+| Problem                | क्या निकालना है?  |
+| ---------------------- | ----------------- |
+| LC 112 — Path Sum      | केवल `true/false` |
+| LC 113 — Path Sum II   | सभी valid paths   |
+| LC 104 — Maximum Depth | Maximum depth     |
+
+**याद रखने की लाइन:** Path में node add करो → target से subtract करो → Leaf पर zero check करो → valid path की copy save करो → backtrack करके node remove करो।
