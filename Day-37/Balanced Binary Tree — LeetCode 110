@@ -1,0 +1,195 @@
+# **5. Balanced Binary Tree — LeetCode 110**
+
+**Question:** Check करना है कि Binary Tree height-balanced है या नहीं।
+
+**Height-Balanced Tree:** हर node के लिए उसके left और right subtree की height का difference maximum 1 होना चाहिए।
+
+\\[ |Height(left)-Height(right)| \leq 1 \\]
+
+उदाहरण:
+
+```
+       1
+      / \
+     2   3
+    /
+   4
+```
+
+यह Balanced है, क्योंकि हर node पर height difference 1 या उससे कम है।
+
+## **1. Brute Force — बार-बार Height Calculate करना**
+
+**Idea:**
+
+1. हर node पर जाओ।
+2. उसके left और right subtree की height निकालो।
+3. Difference 1 से ज्यादा है तो `false`।
+4. नहीं तो दोनों subtrees को भी check करो।
+
+**Java Code:**
+
+```
+class Solution {
+    public boolean isBalanced(TreeNode root) {
+        if (root == null) {
+            return true;
+        }
+
+        int left = height(root.left);
+        int right = height(root.right);
+
+        if (Math.abs(left - right) > 1) {
+            return false;
+        }
+
+        return isBalanced(root.left) &&
+               isBalanced(root.right);
+    }
+
+    int height(TreeNode root) {
+        if (root == null) {
+            return 0;
+        }
+
+        return 1 + Math.max(
+            height(root.left),
+            height(root.right)
+        );
+    }
+}
+```
+
+**Complexity:**
+
+- Time: O(n²) worst case
+- Space: O(h) recursion stack
+
+## **2. Better — Iterative Postorder + HashMap**
+
+**Idea:**
+
+- Postorder में पहले children की height निकालेंगे।
+- `HashMap` में हर node की height store करेंगे।
+- फिर parent की height और balance check करेंगे।
+- Height बार-बार calculate नहीं करनी पड़ेगी।
+
+**Java Code:**
+
+```
+import java.util.*;
+
+class Solution {
+    public boolean isBalanced(TreeNode root) {
+        if (root == null) {
+            return true;
+        }
+
+        Map<TreeNode, Integer> map = new HashMap<>();
+        Stack<TreeNode> stack = new Stack<>();
+
+        TreeNode current = root;
+        TreeNode lastVisited = null;
+
+        while (current != null || !stack.isEmpty()) {
+
+            if (current != null) {
+                stack.push(current);
+                current = current.left;
+            } else {
+                TreeNode node = stack.peek();
+
+                if (node.right != null && lastVisited != node.right) {
+                    current = node.right;
+                } else {
+                    stack.pop();
+
+                    int left = map.getOrDefault(node.left, 0);
+                    int right = map.getOrDefault(node.right, 0);
+
+                    if (Math.abs(left - right) > 1) {
+                        return false;
+                    }
+
+                    map.put(node, 1 + Math.max(left, right));
+                    lastVisited = node;
+                }
+            }
+        }
+
+        return true;
+    }
+}
+```
+
+**Complexity:**
+
+- Time: O(n)
+- Space: O(n)
+
+## **3. Optimal — Recursive DFS (Postorder)**
+
+Most Recommended
+
+**Idea:**
+
+एक ही DFS में height और balance दोनों check करेंगे।
+
+- अगर node `null` है तो height `0`।
+- Left और right की height निकालो।
+- Difference 1 से ज्यादा है तो `-1` return करो।
+- अगर कोई child पहले से `-1` है तो तुरंत `-1`।
+- Otherwise current node की height return करो।
+
+**Java Code:**
+
+```
+class Solution {
+    public boolean isBalanced(TreeNode root) {
+        return height(root) != -1;
+    }
+
+    int height(TreeNode root) {
+        if (root == null) {
+            return 0;
+        }
+
+        int left = height(root.left);
+
+        if (left == -1) {
+            return -1;
+        }
+
+        int right = height(root.right);
+
+        if (right == -1) {
+            return -1;
+        }
+
+        if (Math.abs(left - right) > 1) {
+            return -1;
+        }
+
+        return 1 + Math.max(left, right);
+    }
+}
+```
+
+**Complexity:**
+
+- Time: O(n) — हर node एक बार visit होता है।
+- Space: O(h) — recursion stack।
+
+## **याद रखने वाली बात**
+
+| Approach                     | Time  | Space |
+| ---------------------------- | ----- | ----- |
+| Brute Force                  | O(n²) | O(h)  |
+| Better — Iterative Postorder | O(n)  | O(n)  |
+| Optimal — Recursive DFS      | O(n)  | O(h)  |
+
+**सबसे जरूरी pattern:**
+
+Balanced Binary Tree में **Postorder DFS** इस्तेमाल होता है, क्योंकि parent की height calculate करने से पहले बच्चों की height चाहिए।
+
+`-1` का मतलब है कि subtree already unbalanced है।
