@@ -1,0 +1,136 @@
+# **215. Kth Largest Element in an Array**
+
+**Problem:** Array में K-th largest element निकालना है। ध्यान रहे, duplicate elements भी अलग-अलग positions के रूप में count होंगे।
+
+Example:
+
+```plaintext
+nums = [3,2,1,5,6,4]
+k = 2
+
+Output = 5
+```
+
+Descending order: `[6,5,4,3,2,1]`
+
+इसलिए 2nd largest = `5`
+
+## **1. Brute Force — Sorting**
+
+**Idea:** Array को ascending order में sort करो। फिर `n-k` index पर answer मिलेगा।
+
+```java
+
+class Solution {
+    public int findKthLargest(int[] nums, int k) {
+
+        Arrays.sort(nums);
+
+        // Ascending order में kth largest का index
+        return nums[nums.length - k];
+    }
+}
+
+```
+
+- Time: `O(n log n)`
+- Space: `O(1)` auxiliary (Java sorting implementation के अनुसार)
+
+## **2. Better — Max Heap**
+
+**Idea:** सभी elements को Max Heap में डालो। Heap से K बार maximum निकालो। K-th निकाला गया element answer होगा।
+
+```java
+
+class Solution {
+    public int findKthLargest(int[] nums, int k) {
+
+        PriorityQueue<Integer> pq =
+            new PriorityQueue<>(Collections.reverseOrder());
+
+        // सभी elements Max Heap में डालो
+        for (int num : nums) {
+            pq.offer(num);
+        }
+
+        // K-1 बार maximum remove करो
+        for (int i = 1; i < k; i++) {
+            pq.poll();
+        }
+
+        // Kth largest element
+        return pq.poll();
+    }
+}
+
+```
+
+- Time: `O(n + k log n)` — heap construction को अलग तरीके से करने पर; इस code में repeated insertion के कारण `O(n log n + k log n)`.
+- Space: `O(n)`
+
+## **3. Optimal — Min Heap of Size K**
+
+**Idea:** केवल K largest elements को Min Heap में रखेंगे।
+
+- Heap का size K से ज्यादा होने पर smallest element remove कर देंगे।
+- अंत में heap का top ही K-th largest होगा।
+
+```java
+
+class Solution {
+    public int findKthLargest(int[] nums, int k) {
+
+        // Min Heap
+        PriorityQueue<Integer> pq = new PriorityQueue<>();
+
+        for (int num : nums) {
+
+            pq.offer(num);
+
+            // Heap में केवल K elements रखो
+            if (pq.size() > k) {
+                pq.poll();
+            }
+        }
+
+        // Heap का smallest = Kth largest
+        return pq.peek();
+    }
+}
+
+```
+
+- Time: `O(n log k)`
+- Space: `O(k)`
+
+## **Dry Run — Optimal**
+
+```plaintext
+nums = [3,2,1,5,6,4]
+k = 2
+```
+
+| Element | Min Heap |
+| ------- | -------- |
+| 3       | [3]      |
+| 2       | [2, 3]   |
+| 1       | [2, 3]   |
+| 5       | [3, 5]   |
+| 6       | [5, 6]   |
+| 4       | [5, 6]   |
+
+Answer = 5
+
+**Important:** Min Heap में हमेशा K largest elements रहेंगे और उसका root उन K elements में सबसे छोटा होगा। इसलिए वही K-th largest है।
+
+## **Complexity Comparison**
+
+| Approach           | Time       | Space  |
+| ------------------ | ---------- | ------ |
+| Brute — Sorting    | O(n log n) | O(1)\* |
+| Better — Max Heap  | O(n log n) | O(n)   |
+| Optimal — Min Heap | O(n log k) | O(k)   |
+
+\*Java sorting में implementation-dependent auxiliary space हो सकती है।
+
+**Interview में याद रखना:** K-th Largest के लिए सबसे उपयोगी pattern है — **Min Heap of Size K**।
